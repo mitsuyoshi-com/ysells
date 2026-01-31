@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>販売現場向け 業務改善システム提案書</title>
+    <style>
+        :root {
+            /* ヤクルトのイメージに近い親しみやすい赤と清潔感のある白 */
+            --primary: #E6002D;
+            --primary-light: #FFF0F2;
+            --accent: #FFD700;
+            --text-dark: #333333;
+            --text-gray: #666666;
+            --bg-gray: #F5F7FA;
+            --white: #FFFFFF;
+            --shadow: 0 4px 15px rgba(0,0,0,0.08);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+            background-color: #eee;
+            color: var(--text-dark);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* スマホビューをシミュレートするメインコンテナ */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: var(--white);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow-x: hidden;
+        }
+
+        /* 共通ユーティリティ */
+        .section {
+            padding: 60px 24px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .text-center { text-align: center; }
+        .bold { font-weight: bold; }
+        .red { color: var(--primary); }
+        
+        h2 {
+            font-size: 1.6rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            display: inline-block;
+        }
+        
+        h2::after {
+            content: '';
+            display: block;
+            width: 100%;
+            height: 4px;
+            background: var(--accent);
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            opacity: 0.6;
+        }
+
+        /* アニメーション用クラス */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 1. ヒーローセクション */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, #ff4d6d 100%);
+            color: white;
+            padding: 80px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero h1 {
+            font-size: 2.2rem;
+            line-height: 1.4;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            font-weight: bold;
+            opacity: 0.9;
+        }
+
+        .hero-badge {
+            background: var(--accent);
+            color: var(--text-dark);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 2. 課題（Pain） */
+        .pain {
+            background-color: var(--bg-gray);
+        }
+
+        .pain-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pain-item {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-left: 6px solid #888;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .pain-icon {
+            font-size: 2rem;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        /* 3. 解決策全体図 */
+        .solution-diagram {
+            background: var(--primary-light);
+            padding: 30px;
+            border-radius: var(--radius);
+            margin: 20px 0;
+        }
+
+        /* SVGの共通スタイル */
+        svg {
+            width: 100%;
+            height: auto;
+        }
+
+        /* 4. メリット */
+        .benefit-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .benefit-card {
+            background: white;
+            padding: 20px 15px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            border-top: 4px solid var(--primary);
+        }
+
+        .benefit-card.full {
+            grid-column: 1 / -1;
+        }
+
+        .benefit-icon-area {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        /* 5. Before/After */
+        .comparison-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .comp-box {
+            flex: 1;
+            padding: 15px;
+            border-radius: var(--radius);
+            text-align: center;
+        }
+
+        .comp-before {
+            background: #e0e0e0;
+            color: #555;
+        }
+
+        .comp-after {
+            background: #ffe6ea;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            position: relative;
+        }
+
+        .comp-after::after {
+            content: '劇的改善';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: var(--text-dark);
+            font-size: 0.8rem;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        /* 概念グラフ */
+        .graph-area {
+            margin-top: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        /* 6. 使い方ステップ */
+        .step-list {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .step-item {
+            margin-bottom: 30px;
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .step-item::before {
+            content: '';
+            position: absolute;
+            left: -9px;
+            top: 0;
+            bottom: -30px;
+            width: 2px;
+            background: #ddd;
+        }
+        
+        .step-item:last-child::before { display: none; }
+
+        .step-num {
+            position: absolute;
+            left: -24px;
+            top: 0;
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 32px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .phone-mock {
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 10px;
+            background: white;
+            margin-top: 10px;
+            font-size: 0.8rem;
+        }
+
+        .mock-btn {
+            background: var(--primary);
+            color: white;
+            padding: 5px;
+            border-radius: 4px;
+            text-align: center;
+            margin-top: 5px;
+            font-size: 0.7rem;
+        }
+
+        /* 8. FAQ & 導入フロー */
+        .flow-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-item {
+            background: var(--bg-gray);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .faq-q { font-weight: bold; color: var(--primary); margin-bottom: 5px; display: flex; align-items: center;}
+        .faq-q::before { content: 'Q.'; margin-right: 8px; font-size: 1.2em;}
+        .faq-a { font-size: 0.95rem; padding-left: 1.5em;}
+
+        /* 9. CTA */
+        .cta-section {
+            background: #333;
+            color: white;
+            text-align: center;
+            padding: 60px 20px;
+            padding-bottom: 100px; /* フッター用余白 */
+        }
+
+        .cta-btn {
+            display: block;
+            width: 100%;
+            max-width: 320px;
+            margin: 20px auto;
+            background: var(--accent);
+            color: var(--text-dark);
+            text-decoration: none;
+            padding: 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        footer {
+            background: #222;
+            color: #888;
+            padding: 20px;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+
+        /* SVG Components */
+        .svg-icon { fill: var(--primary); width: 40px; height: 40px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- 1. HERO -->
+    <header class="hero">
+        <div class="hero-badge fade-in">現場DXのご提案</div>
+        <h1 class="fade-in">その「手書き」と「計算」<br>もう終わりにしませんか？</h1>
+        <p class="fade-in" style="margin-top:15px;">顧客ノートをスマホに変えるだけで、<br>月末の作業が劇的にラクになります。</p>
+        <div class="fade-in" style="margin-top: 30px;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="white">
+                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+            </svg>
+        </div>
+    </header>
+
+    <!-- 2. PAIN POINTS -->
+    <section class="section pain text-center">
+        <h2 class="fade-in">こんなお悩みありませんか？</h2>
+        <div class="pain-list" style="margin-top: 30px;">
+            <div class="pain-item fade-in">
+                <div class="pain-icon">😓</div>
+                <div style="text-align: left;">
+                    <div class="bold">月末の集計作業がつらい…</div>
+                    <div style="font-size:0.9rem; color:var(--text-gray);">電卓を叩いて数時間。ミスがあれば最初からやり直し。</div>
+                </div>
+            </div>
+            <div class="pain-item fade-in">
+                <div class="pain-icon">📓</div>
+                <div style="text-align: left;">
+                    <div class="bold">顧客ノートが重くて管理が大変</div>
+                    <div style="font-size:0.9rem; color:var(--text-gray);">個人情報の持ち出しリスクや、雨で濡れる心配も。</div>
+                </div>
+            </div>
+            <div class="pain-item fade-in">
+                <div class="pain-icon">🤝</div>
+                <div style="text-align: left;">
+                    <div class="bold">引継ぎがうまくいかない</div>
+                    <div style="font-size:0.9rem; color:var(--text-gray);">前任者の手書き文字が読めず、お客様の好みがわからない。</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. SOLUTION -->
+    <section class="section text-center">
+        <h2 class="fade-in">スマホで「選ぶ」だけ。<br>新しい業務スタイル</h2>
+        <p class="fade-in" style="margin-bottom: 20px;">訪問先でポチッと入力するだけで、<br>面倒な集計もレポートも全自動。</p>
+        
+        <div class="solution-diagram fade-in">
+            <!-- 全体フロー図SVG -->
+            <svg viewBox="0 0 300 150">
+                <!-- Phone -->
+                <rect x="20" y="40" width="50" height="90" rx="5" fill="white" stroke="#333" stroke-width="2"/>
+                <rect x="25" y="45" width="40" height="70" fill="#eee"/>
+                <circle cx="45" cy="122" r="3" fill="#333"/>
+                <text x="45" y="145" text-anchor="middle" font-size="10" fill="#333">現場で入力</text>
+
+                <!-- Arrow 1 -->
+                <path d="M80 85 L120 85" stroke="var(--primary)" stroke-width="3" marker-end="url(#arrowhead)"/>
+                
+                <!-- Cloud/System -->
+                <path d="M140 85 Q140 65 160 65 Q170 50 190 60 Q210 50 220 70 Q230 70 230 85 L140 85" fill="white" stroke="var(--primary)" stroke-width="2"/>
+                <text x="185" y="80" text-anchor="middle" font-size="10" fill="var(--primary)" font-weight="bold">自動集計</text>
+                
+                <!-- Arrow 2 -->
+                <path d="M235 85 L260 85" stroke="var(--primary)" stroke-width="3" marker-end="url(#arrowhead)"/>
+
+                <!-- Report -->
+                <rect x="265" y="60" width="30" height="40" fill="white" stroke="#333" stroke-width="1"/>
+                <line x1="270" y1="65" x2="290" y2="65" stroke="#ccc" stroke-width="2"/>
+                <line x1="270" y1="70" x2="290" y2="70" stroke="#ccc" stroke-width="2"/>
+                <line x1="270" y1="75" x2="285" y2="75" stroke="#ccc" stroke-width="2"/>
+                <text x="280" y="115" text-anchor="middle" font-size="10" fill="#333">月次報告書</text>
+
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="var(--primary)" />
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+    </section>
+
+    <!-- 4. BENEFITS -->
+    <section class="section" style="background-color: var(--primary-light);">
+        <div class="text-center fade-in">
+            <h2>導入の5つのメリット</h2>
+            <p style="margin-bottom:30px;">無駄な時間をゼロに。</p>
+        </div>
+
+        <div class="benefit-grid">
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon-area">
+                    <!-- Clock Icon SVG -->
+                    <svg viewBox="0 0 50 50" class="svg-icon">
+                        <circle cx="25" cy="25" r="20" stroke="var(--primary)" stroke-width="3" fill="none"/>
+                        <path d="M25 10 L25 25 L35 25" stroke="var(--primary)" stroke-width="3" fill="none"/>
+                    </svg>
+                </div>
+                <div class="bold">時間が生まれる</div>
+                <p style="font-size:0.8rem; margin-top:5px;">月末の集計作業<br>想定：3時間→15分</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon-area">
+                    <!-- Calculator/Check Icon SVG -->
+                    <svg viewBox="0 0 50 50" class="svg-icon">
+                        <rect x="10" y="5" width="30" height="40" rx="3" fill="none" stroke="var(--primary)" stroke-width="3"/>
+                        <path d="M18 25 L23 30 L32 15" stroke="var(--primary)" stroke-width="3" fill="none"/>
+                    </svg>
+                </div>
+                <div class="bold">計算ミスゼロ</div>
+                <p style="font-size:0.8rem; margin-top:5px;">自動計算なので<br>転記ミスもありません。</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon-area">
+                    <!-- Up Graph Icon SVG -->
+                    <svg viewBox="0 0 50 50" class="svg-icon">
+                        <polyline points="5,45 15,30 25,35 45,5" fill="none" stroke="var(--primary)" stroke-width="3"/>
+                        <polygon points="45,5 35,5 45,15" fill="var(--primary)"/>
+                    </svg>
+                </div>
+                <div class="bold">売上機会UP</div>
+                <p style="font-size:0.8rem; margin-top:5px;">過去の購入履歴が一目で<br>わかるため提案しやすい。</p>
+            </div>
+            <div class="benefit-card fade-in">
+                <div class="benefit-icon-area">
+                    <!-- Users/Share Icon SVG -->
+                    <svg viewBox="0 0 50 50" class="svg-icon">
+                        <circle cx="15" cy="20" r="8" fill="var(--primary)"/>
+                        <circle cx="35" cy="20" r="8" fill="var(--primary)" opacity="0.6"/>
+                        <path d="M5 45 Q15 35 25 45" stroke="var(--primary)" fill="none"/>
+                        <path d="M25 45 Q35 35 45 45" stroke="var(--primary)" fill="none"/>
+                    </svg>
+                </div>
+                <div class="bold">引継ぎ簡単</div>
+                <p style="font-size:0.8rem; margin-top:5px;">担当が変わっても<br>お客様情報はそのまま。</p>
+            </div>
+            <div class="benefit-card full fade-in">
+                <div class="bold" style="color:var(--primary);">✨ 提出もスマホから送信ボタンを押すだけ</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. BEFORE / AFTER -->
+    <section class="section text-center">
+        <h2 class="fade-in">一目でわかる効果</h2>
+        
+        <!-- 概念グラフ（時間削減） -->
+        <div class="graph-area fade-in">
+            <h3 style="font-size:1rem; margin-bottom:15px;">月末事務作業時間の目安</h3>
+            <svg viewBox="0 0 300 120">
+                <!-- Before Bar -->
+                <text x="10" y="45" font-size="12" fill="#666">現在</text>
+                <rect x="50" y="25" width="220" height="30" fill="#999" rx="4"/>
+                <text x="280" y="45" font-size="12" fill="#fff" text-anchor="end" font-weight="bold">約 3〜4時間</text>
+                
+                <!-- After Bar -->
+                <text x="10" y="95" font-size="12" fill="var(--primary)" font-weight="bold">導入後</text>
+                <rect x="50" y="75" width="40" height="30" fill="var(--primary)" rx="4">
+                    <animate attributeName="width" from="0" to="40" dur="1.5s" fill="freeze" />
+                </rect>
+                <text x="100" y="95" font-size="12" fill="var(--primary)" font-weight="bold">約 15分</text>
+            </svg>
+            <p style="font-size:0.8rem; color:#666; margin-top:10px; text-align:right;">※スタッフ1名あたりの想定時間</p>
+        </div>
+
+        <div class="comparison-container fade-in">
+            <div class="comp-box comp-before">
+                <div style="font-size:2rem;">📝</div>
+                <div class="bold">これまで</div>
+                <div style="font-size:0.8rem; margin-top:5px; text-align:left;">
+                    ・帰宅後に集計<br>
+                    ・手書きの書き直し<br>
+                    ・紙の保管場所が必要
+                </div>
+            </div>
+            <div class="comp-box comp-after">
+                <div style="font-size:2rem;">📱</div>
+                <div class="bold">これから</div>
+                <div style="font-size:0.8rem; margin-top:5px; text-align:left;">
+                    ・訪問先で完了<br>
+                    ・自動で合計計算<br>
+                    ・スマホ1台で完結
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. USAGE STEPS -->
+    <section class="section">
+        <div class="text-center fade-in">
+            <h2>使い方はとても簡単</h2>
+            <p>難しい操作は一切ありません。</p>
+        </div>
+        <div class="step-list" style="margin-top:40px;">
+            <div class="step-item fade-in">
+                <div class="step-num">1</div>
+                <div class="bold">お客様を選ぶ</div>
+                <p style="font-size:0.9rem;">あらかじめ登録されたルート順に表示されます。</p>
+                <div class="phone-mock">
+                    <div>📍 田中 様</div>
+                    <div>📍 佐藤 様</div>
+                    <div style="color:var(--primary); font-weight:bold;">📍 鈴木 様 👈 Tap</div>
+                </div>
+            </div>
+            <div class="step-item fade-in">
+                <div class="step-num">2</div>
+                <div class="bold">商品と数をタップ</div>
+                <p style="font-size:0.9rem;">いつもの商品をポンポンと押すだけ。</p>
+                <div class="phone-mock">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding:5px;">
+                        <span>Y1000</span>
+                        <span>
+                            <span style="color:#ccc">－</span> 
+                            <span style="font-weight:bold; margin:0 5px;">7</span> 
+                            <span style="color:var(--primary)">＋</span>
+                        </span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:5px;">
+                        <span>400LT</span>
+                        <span>
+                            <span style="color:#ccc">－</span> 
+                            <span style="font-weight:bold; margin:0 5px;">0</span> 
+                            <span style="color:var(--primary)">＋</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="step-item fade-in">
+                <div class="step-num">3</div>
+                <div class="bold">月末は自動集計</div>
+                <p style="font-size:0.9rem;">「月次確定」ボタンを押せば、データが反映されます。</p>
+                <div class="mock-btn">報告データを送信</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. FAQ & FLOW -->
+    <section class="section" style="background-color: var(--bg-gray);">
+        <h2 class="text-center fade-in">導入までの流れ</h2>
+        <div style="margin-top:20px;">
+            <div class="flow-box fade-in">
+                <span class="bold">① 商品・顧客マスタ登録</span>
+                <span style="font-size:0.8rem; color:#666;">2〜3日</span>
+            </div>
+            <div class="flow-box fade-in">
+                <span class="bold">② スタッフ向け説明会</span>
+                <span style="font-size:0.8rem; color:#666;">1時間</span>
+            </div>
+            <div class="flow-box fade-in">
+                <span class="bold">③ 試験運用スタート</span>
+                <span style="font-size:0.8rem; color:#666;">並行稼働</span>
+            </div>
+        </div>
+
+        <h2 class="text-center fade-in" style="margin-top:40px;">よくあるご質問</h2>
+        <div style="margin-top:20px;">
+            <div class="faq-item fade-in">
+                <div class="faq-q">スマホが苦手な人でも大丈夫？</div>
+                <div class="faq-a">はい。文字入力はほとんど無く、ボタンを押すだけの操作が中心なので、すぐに慣れていただけます。</div>
+            </div>
+            <div class="faq-item fade-in">
+                <div class="faq-q">データが消えたりしませんか？</div>
+                <div class="faq-a">入力データはクラウド（サーバー）に自動保存されるため、スマホが壊れてもデータは安全です。</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. CTA -->
+    <section class="cta-section">
+        <h2 class="fade-in">まずは「ラクさ」を<br>実感してください</h2>
+        <p class="fade-in" style="margin-top:15px; font-size:0.9rem; opacity:0.9;">
+            実際のスマホ画面を使ったデモをご覧いただけます。<br>
+            現在の帳票に合わせたカスタマイズも可能です。
+        </p>
+        
+        <a href="system/index.html" class="cta-btn fade-in">デモ画面を見る（無料）</a>
+        
+        <div class="fade-in" style="margin-top:30px; font-size:0.8rem; opacity:0.8;">
+            <p>ご相談・お問い合わせ</p>
+            <p class="bold" style="font-size:1.2rem; margin:5px 0;">080-6324-2932</p>
+            <p>担当：ULTRIX</p>
+        </div>
+    </section>
+
+    <footer>
+        &copy; 2026 Sales Support System Proposal.<br>
+        Designed for On-site Efficiency.
+    </footer>
+
+</div>
+
+<script>
+    // スクロール時のフェードインアニメーション
+    document.addEventListener("DOMContentLoaded", function() {
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target); // 一度表示したら監視終了
+                }
+            });
+        }, observerOptions);
+
+        const fadeElements = document.querySelectorAll('.fade-in');
+        fadeElements.forEach(el => observer.observe(el));
+    });
+</script>
+
+</body>
+</html>

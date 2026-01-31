@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>販売員サポート (Sales Assist)</title>
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #d32f2f; /* ヤクルト風の赤 */
+            --primary-light: #ff6659;
+            --primary-dark: #9a0007;
+            --accent-color: #1976d2;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --border-color: #e0e0e0;
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-size: 16px;
+            padding-bottom: calc(70px + var(--safe-area-bottom)); /* ボトムナビの分 */
+        }
+
+        /* 共通UIコンポーネント */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-size: 1rem;
+        }
+        .btn:active { opacity: 0.7; }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-secondary { background-color: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-danger { background-color: #d32f2f; color: white; }
+        .btn-block { width: 100%; }
+        .btn-icon { padding: 8px; border-radius: 50%; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .input-group { margin-bottom: 16px; }
+        .input-label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 0.9rem; color: var(--text-sub); }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #fff;
+        }
+        .form-control:focus { outline: 2px solid var(--primary-color); border-color: transparent; }
+
+        /* ヘッダー */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 1.2rem; }
+
+        /* ボトムナビ */
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding-bottom: var(--safe-area-bottom);
+            z-index: 1000;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            color: var(--text-sub);
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+        .nav-item .material-icons { display: block; font-size: 24px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary-color); }
+
+        /* 画面切り替え */
+        .page { display: none; padding: 16px; animation: fadeIn 0.3s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- ダッシュボード --- */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .stat-card { text-align: center; padding: 20px 10px; }
+        .stat-value { font-size: 1.8rem; font-weight: bold; color: var(--primary-color); }
+        .stat-label { font-size: 0.8rem; color: var(--text-sub); }
+        .history-list .history-item { 
+            padding: 12px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; 
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        /* --- 訪問入力 --- */
+        .customer-select-area { max-height: 200px; overflow-y: auto; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin-top: 5px; display: none; }
+        .customer-option { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .customer-option:hover { background: #f9f9f9; }
+        
+        .product-list-item {
+            display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee;
+        }
+        .qty-control { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-color); background: white; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .qty-val { width: 30px; text-align: center; font-weight: bold; }
+        
+        .total-bar {
+            position: fixed; bottom: calc(60px + var(--safe-area-bottom)); left: 0; right: 0;
+            background: var(--primary-color); color: white; padding: 12px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1); font-weight: bold;
+        }
+
+        /* --- マスタ管理 --- */
+        .fab {
+            position: fixed; bottom: calc(70px + var(--safe-area-bottom)); right: 20px;
+            width: 56px; height: 56px; background: var(--primary-color); color: white;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 90;
+        }
+        .list-item-action { display: flex; gap: 10px; }
+
+        /* --- レポート --- */
+        .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+        .report-table th, .report-table td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; }
+        .report-table th { background: #f9f9f9; font-weight: bold; }
+        .report-summary { display: flex; justify-content: space-between; background: #eee; padding: 10px; border-radius: 8px; font-weight: bold; margin-bottom: 10px; }
+
+        /* ユーティリティ */
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-sub); }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; background: #eee; }
+        .badge-success { background: #e8f5e9; color: #2e7d32; }
+        .badge-warning { background: #fff3e0; color: #ef6c00; }
+        
+        /* 印刷用 */
+        @media print {
+            .bottom-nav, .fab, .no-print { display: none !important; }
+            body { padding-bottom: 0; background: white; }
+            .card { box-shadow: none; border: 1px solid #ccc; }
+            .page { display: block !important; }
+            /* 印刷時はレポートのみ表示などの制御が必要だが簡易的には全て出る */
+            #page-home, #page-entry, #page-master, #page-settings { display: none !important; }
+            #page-report { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<header>
+    <h1 id="header-title">ダッシュボード</h1>
+    <div id="header-date" style="font-size: 0.8rem;"></div>
+</header>
+
+<!-- メインコンテンツ -->
+<main>
+    <!-- 1. ダッシュボード -->
+    <section id="page-home" class="page active">
+        <div class="stat-grid">
+            <div class="card stat-card">
+                <div class="stat-value" id="dash-today-visits">0</div>
+                <div class="stat-label">今日の訪問</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value">¥<span id="dash-today-sales">0</span></div>
+                <div class="stat-label">今日の売上</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value">¥<span id="dash-month-sales">0</span></div>
+                <div class="stat-label">今月の売上</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value" id="dash-customers">0</div>
+                <div class="stat-label">登録顧客数</div>
+            </div>
+        </div>
+
+        <h3>直近の活動</h3>
+        <div class="card">
+            <div id="dash-history-list" class="history-list">
+                <!-- JSで挿入 -->
+                <div class="text-center text-muted" style="padding: 20px;">履歴なし</div>
+            </div>
+        </div>
+        
+        <button class="btn btn-primary btn-block" onclick="router.navigate('entry')">
+            <span class="material-icons" style="margin-right: 8px;">add_circle</span>
+            訪問記録を入力する
+        </button>
+    </section>
+
+    <!-- 2. 訪問記録入力 -->
+    <section id="page-entry" class="page">
+        <div class="card">
+            <div class="input-group">
+                <label class="input-label">日時</label>
+                <input type="datetime-local" id="entry-date" class="form-control">
+            </div>
+            
+            <div class="input-group" style="position: relative;">
+                <label class="input-label">顧客 (必須)</label>
+                <input type="text" id="entry-customer-search" class="form-control" placeholder="名前で検索..." autocomplete="off">
+                <input type="hidden" id="entry-customer-id">
+                <div id="entry-customer-results" class="customer-select-area"></div>
+                <div id="entry-customer-selected-display" style="margin-top:8px; font-weight:bold; color:var(--primary-color); display:none;"></div>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">ステータス</label>
+                <div style="display: flex; gap: 8px; overflow-x: auto;">
+                    <button type="button" class="btn btn-secondary status-btn active" data-val="sold">販売</button>
+                    <button type="button" class="btn btn-secondary status-btn" data-val="absent">不在</button>
+                    <button type="button" class="btn btn-secondary status-btn" data-val="talk">会話のみ</button>
+                    <button type="button" class="btn btn-secondary status-btn" data-val="next">次回予約</button>
+                </div>
+                <input type="hidden" id="entry-status" value="sold">
+            </div>
+        </div>
+
+        <div class="card" id="entry-products-section">
+            <h3 style="margin-bottom: 10px;">販売商品</h3>
+            <div id="entry-product-list">
+                <!-- JSで商品リストを展開 -->
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <label class="input-label">メモ</label>
+                <textarea id="entry-note" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+
+        <!-- スペース調整 -->
+        <div style="height: 60px;"></div>
+
+        <!-- 合計バー -->
+        <div class="total-bar" id="entry-total-bar">
+            <div>合計: ¥<span id="entry-total-price">0</span></div>
+            <button class="btn" style="background: white; color: var(--primary-color);" onclick="visitManager.save()">保存</button>
+        </div>
+    </section>
+
+    <!-- 3. マスタ管理 -->
+    <section id="page-master" class="page">
+        <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+            <button class="btn btn-primary" id="tab-master-customer" style="flex:1;" onclick="masterManager.switchTab('customer')">顧客一覧</button>
+            <button class="btn btn-secondary" id="tab-master-product" style="flex:1;" onclick="masterManager.switchTab('product')">商品一覧</button>
+        </div>
+
+        <!-- 顧客リスト -->
+        <div id="master-customer-view">
+            <div class="input-group">
+                <input type="text" id="master-customer-search" class="form-control" placeholder="顧客検索..." oninput="masterManager.renderCustomers()">
+            </div>
+            <div id="master-customer-list"></div>
+        </div>
+
+        <!-- 商品リスト -->
+        <div id="master-product-view" style="display:none;">
+            <div id="master-product-list"></div>
+        </div>
+
+        <!-- 新規追加ボタン -->
+        <div class="fab" onclick="masterManager.openModal()">
+            <span class="material-icons">add</span>
+        </div>
+    </section>
+
+    <!-- 4. レポート -->
+    <section id="page-report" class="page">
+        <div class="card no-print">
+            <div class="input-group">
+                <label class="input-label">対象月</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="month" id="report-month" class="form-control" onchange="reportManager.render()">
+                    <button class="btn btn-secondary" onclick="reportManager.render()">更新</button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="reportManager.exportCSV()">
+                    <span class="material-icons" style="font-size: 16px;">download</span> CSV出力
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="window.print()">
+                    <span class="material-icons" style="font-size: 16px;">print</span> 印刷
+                </button>
+            </div>
+        </div>
+
+        <div id="report-content">
+            <h2 class="text-center" style="margin-bottom: 20px;"><span id="report-title-month"></span> 月次レポート</h2>
+            <div class="text-right text-muted" style="font-size: 0.8rem; margin-bottom: 10px;">担当: <span id="report-staff-name"></span></div>
+
+            <div class="report-summary">
+                <div>訪問数: <span id="rep-visit-count">0</span></div>
+                <div>販売件数: <span id="rep-sale-count">0</span></div>
+                <div>売上: ¥<span id="rep-total-sales">0</span></div>
+            </div>
+
+            <h4 style="margin-top: 20px; border-bottom: 2px solid #ddd;">商品別集計</h4>
+            <table class="report-table" id="rep-prod-table">
+                <thead><tr><th>商品名</th><th class="text-right">数量</th><th class="text-right">金額</th></tr></thead>
+                <tbody></tbody>
+            </table>
+
+            <h4 style="margin-top: 20px; border-bottom: 2px solid #ddd;">顧客別集計 (Top 20)</h4>
+            <table class="report-table" id="rep-cust-table">
+                <thead><tr><th>顧客名</th><th class="text-right">訪問</th><th class="text-right">金額</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 5. 設定 -->
+    <section id="page-settings" class="page">
+        <div class="card">
+            <h3>基本設定</h3>
+            <div class="input-group">
+                <label class="input-label">担当者名 / 会社名</label>
+                <input type="text" id="setting-staff-name" class="form-control">
+            </div>
+            <button class="btn btn-primary" onclick="settingsManager.saveBasic()">保存</button>
+        </div>
+
+        <div class="card">
+            <h3>データ管理</h3>
+            <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 10px;">
+                データのバックアップ（JSON形式）を保存したり、復元したりできます。
+            </p>
+            <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+                <button class="btn btn-secondary" onclick="settingsManager.exportData()">バックアップ保存</button>
+                <label class="btn btn-secondary" style="cursor: pointer;">
+                    復元 (読込)
+                    <input type="file" accept=".json" style="display: none;" onchange="settingsManager.importData(this)">
+                </label>
+            </div>
+            
+            <hr style="margin: 16px 0;">
+            
+            <button class="btn btn-danger btn-block" onclick="settingsManager.clearAllData()">
+                <span class="material-icons" style="margin-right: 8px;">delete_forever</span>
+                全データを消去してリセット
+            </button>
+        </div>
+    </section>
+</main>
+
+<!-- ボトムナビゲーション -->
+<nav class="bottom-nav">
+    <div class="nav-item active" onclick="router.navigate('home')">
+        <span class="material-icons">dashboard</span>
+        ホーム
+    </div>
+    <div class="nav-item" onclick="router.navigate('entry')">
+        <span class="material-icons">edit_note</span>
+        訪問
+    </div>
+    <div class="nav-item" onclick="router.navigate('master')">
+        <span class="material-icons">people</span>
+        マスタ
+    </div>
+    <div class="nav-item" onclick="router.navigate('report')">
+        <span class="material-icons">assessment</span>
+        レポート
+    </div>
+    <div class="nav-item" onclick="router.navigate('settings')">
+        <span class="material-icons">settings</span>
+        設定
+    </div>
+</nav>
+
+<!-- マスタ編集用モーダル (簡易) -->
+<div id="master-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
+    <div class="card" style="width: 90%; max-width: 400px;">
+        <h3 id="modal-title" style="margin-bottom: 16px;">編集</h3>
+        <input type="hidden" id="modal-id">
+        <input type="hidden" id="modal-type">
+        
+        <div id="modal-fields"></div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-secondary" style="flex:1" onclick="masterManager.closeModal()">キャンセル</button>
+            <button class="btn btn-primary" style="flex:1" onclick="masterManager.saveFromModal()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * データ管理クラス
+ */
+const Store = {
+    key: 'sales_assist_data_v1',
+    data: {
+        customers: [],
+        products: [],
+        visits: [],
+        settings: { staffName: '担当者' }
+    },
+
+    init() {
+        const json = localStorage.getItem(this.key);
+        if (json) {
+            this.data = JSON.parse(json);
+        } else {
+            this.seed(); // 初期データ投入
+        }
+    },
+
+    save() {
+        localStorage.setItem(this.key, JSON.stringify(this.data));
+    },
+
+    seed() {
+        // 初期データ（サンプル）
+        this.data.customers = [
+            { id: 'c1', name: '山田 太郎', phone: '090-1111-2222', address: '1丁目', isActive: true },
+            { id: 'c2', name: '鈴木 花子', phone: '090-3333-4444', address: '2丁目', isActive: true },
+            { id: 'c3', name: '佐藤 健', phone: '', address: 'マンションA', isActive: true },
+            { id: 'c4', name: '田中 美咲', phone: '', address: '', isActive: true }
+        ];
+        this.data.products = [
+            { id: 'p1', name: 'Yakult1000', price: 130, isActive: true },
+            { id: 'p2', name: 'Newヤクルト', price: 40, isActive: true },
+            { id: 'p3', name: 'ジョア', price: 110, isActive: true },
+            { id: 'p4', name: 'ミルミル', price: 100, isActive: true },
+            { id: 'p5', name: 'ソフール', price: 100, isActive: true }
+        ];
+        this.data.visits = [];
+        this.save();
+    },
+
+    // UUID生成簡易版
+    generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+};
+
+/**
+ * ユーティリティ
+ */
+const Utils = {
+    formatDate(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    },
+    formatDateYMD(date) {
+        return date.toISOString().split('T')[0];
+    },
+    formatMoney(num) {
+        return num.toLocaleString();
+    }
+};
+
+/**
+ * ルーター（画面遷移）
+ */
+const router = {
+    current: 'home',
+    navigate(pageId) {
+        this.current = pageId;
+        // ページ表示切り替え
+        document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+        document.getElementById(`page-${pageId}`).classList.add('active');
+        
+        // ナビハイライト
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        // nav-itemのindexとpageIdの対応付けが簡易的なため、onclickでクラス制御する方が楽だが、ここでは再描画
+        const navs = document.querySelectorAll('.nav-item');
+        if (pageId === 'home') navs[0].classList.add('active');
+        if (pageId === 'entry') navs[1].classList.add('active');
+        if (pageId === 'master') navs[2].classList.add('active');
+        if (pageId === 'report') navs[3].classList.add('active');
+        if (pageId === 'settings') navs[4].classList.add('active');
+
+        // ヘッダータイトル更新
+        const titles = {
+            home: 'ダッシュボード',
+            entry: '訪問記録',
+            master: 'マスタ管理',
+            report: '月次レポート',
+            settings: '設定'
+        };
+        document.getElementById('header-title').innerText = titles[pageId];
+
+        // 各ページ初期化処理
+        if (pageId === 'home') dashboard.render();
+        if (pageId === 'entry') visitManager.initForm();
+        if (pageId === 'master') masterManager.renderCustomers();
+        if (pageId === 'report') reportManager.init();
+        if (pageId === 'settings') settingsManager.init();
+    }
+};
+
+/**
+ * ダッシュボード機能
+ */
+const dashboard = {
+    render() {
+        const today = new Date().toISOString().split('T')[0];
+        const monthPrefix = today.substring(0, 7); // YYYY-MM
+        
+        let todayVisits = 0;
+        let todaySales = 0;
+        let monthSales = 0;
+
+        // 集計
+        const sortedVisits = [...Store.data.visits].sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+        sortedVisits.forEach(v => {
+            const date = v.dateStr; // YYYY-MM-DD
+            const sales = v.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            if (date === today) {
+                todayVisits++;
+                todaySales += sales;
+            }
+            if (date.startsWith(monthPrefix)) {
+                monthSales += sales;
+            }
+        });
+
+        // DOM更新
+        document.getElementById('dash-today-visits').innerText = todayVisits;
+        document.getElementById('dash-today-sales').innerText = Utils.formatMoney(todaySales);
+        document.getElementById('dash-month-sales').innerText = Utils.formatMoney(monthSales);
+        document.getElementById('dash-customers').innerText = Store.data.customers.filter(c => c.isActive).length;
+
+        // 履歴表示（最新5件）
+        const historyList = document.getElementById('dash-history-list');
+        historyList.innerHTML = '';
+        if (sortedVisits.length === 0) {
+            historyList.innerHTML = '<div class="text-center text-muted" style="padding: 20px;">履歴なし</div>';
+        } else {
+            sortedVisits.slice(0, 5).forEach(v => {
+                const customer = Store.data.customers.find(c => c.id === v.customerId);
+                const name = customer ? customer.name : '不明な顧客';
+                const total = v.items.reduce((s, i) => s + i.price * i.quantity, 0);
+                const statusMap = { sold: '販売', absent: '不在', talk: '会話', next: '予約' };
+                
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div>
+                        <div style="font-weight:bold;">${name}</div>
+                        <div style="font-size:0.8rem; color:#666;">${Utils.formatDate(v.timestamp)} <span class="badge">${statusMap[v.status]}</span></div>
+                    </div>
+                    <div style="font-weight:bold;">${total > 0 ? '¥'+total : ''}</div>
+                `;
+                div.onclick = () => { if(confirm('この履歴をもとに再入力しますか？')) visitManager.reEnter(v); };
+                historyList.appendChild(div);
+            });
+        }
+    }
+};
+
+/**
+ * 訪問記録機能
+ */
+const visitManager = {
+    selectedProducts: {}, // { productId: quantity }
+
+    initForm() {
+        // 日時初期値
+        const now = new Date();
+        const localIso = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        document.getElementById('entry-date').value = localIso;
+
+        // リセット
+        document.getElementById('entry-customer-search').value = '';
+        document.getElementById('entry-customer-id').value = '';
+        document.getElementById('entry-customer-selected-display').style.display = 'none';
+        document.getElementById('entry-note').value = '';
+        this.selectedProducts = {};
+        
+        // ステータス初期化
+        document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active', 'btn-primary', 'btn-secondary'));
+        document.querySelectorAll('.status-btn').forEach(b => {
+            if (b.dataset.val === 'sold') {
+                b.classList.add('active', 'btn-primary');
+            } else {
+                b.classList.add('btn-secondary');
+            }
+        });
+        document.getElementById('entry-status').value = 'sold';
+        document.getElementById('entry-products-section').style.display = 'block';
+        document.getElementById('entry-total-bar').style.display = 'flex';
+
+        this.renderProductList();
+        this.updateTotal();
+        this.setupCustomerSearch();
+    },
+
+    setupCustomerSearch() {
+        const input = document.getElementById('entry-customer-search');
+        const results = document.getElementById('entry-customer-results');
+        const hiddenId = document.getElementById('entry-customer-id');
+        const display = document.getElementById('entry-customer-selected-display');
+
+        input.oninput = () => {
+            const val = input.value.trim().toLowerCase();
+            results.innerHTML = '';
+            if (val.length === 0) {
+                results.style.display = 'none';
+                return;
+            }
+            
+            const matches = Store.data.customers.filter(c => c.isActive && c.name.toLowerCase().includes(val));
+            if (matches.length > 0) {
+                results.style.display = 'block';
+                matches.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'customer-option';
+                    div.innerText = c.name + (c.address ? ` (${c.address})` : '');
+                    div.onclick = () => {
+                        input.value = '';
+                        hiddenId.value = c.id;
+                        results.style.display = 'none';
+                        display.innerText = '選択中: ' + c.name;
+                        display.style.display = 'block';
+                    };
+                    results.appendChild(div);
+                });
+            } else {
+                results.style.display = 'none';
+            }
+        };
+        
+        // ステータスボタン制御
+        document.querySelectorAll('.status-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.status-btn').forEach(b => {
+                    b.classList.remove('active', 'btn-primary');
+                    b.classList.add('btn-secondary');
+                });
+                btn.classList.remove('btn-secondary');
+                btn.classList.add('active', 'btn-primary');
+                
+                const status = btn.dataset.val;
+                document.getElementById('entry-status').value = status;
+                
+                // 販売以外なら商品欄を隠す
+                const prodSec = document.getElementById('entry-products-section');
+                const totalBar = document.getElementById('entry-total-bar');
+                if (status === 'sold') {
+                    prodSec.style.display = 'block';
+                    totalBar.style.display = 'flex';
+                } else {
+                    prodSec.style.display = 'none';
+                    totalBar.style.display = 'none';
+                    this.selectedProducts = {}; // クリアするか迷うが、間違えて押した場合を考え維持でもいい。ここではリセットしない。
+                }
+            };
+        });
+    },
+
+    renderProductList() {
+        const container = document.getElementById('entry-product-list');
+        container.innerHTML = '';
+        Store.data.products.filter(p => p.isActive).forEach(p => {
+            const qty = this.selectedProducts[p.id] || 0;
+            const div = document.createElement('div');
+            div.className = 'product-list-item';
+            div.innerHTML = `
+                <div>
+                    <div style="font-weight:bold;">${p.name}</div>
+                    <div style="font-size:0.8rem; color:#666;">¥${p.price}</div>
+                </div>
+                <div class="qty-control">
+                    <div class="qty-btn" onclick="visitManager.changeQty('${p.id}', -1)">-</div>
+                    <div class="qty-val" id="qty-${p.id}">${qty}</div>
+                    <div class="qty-btn" onclick="visitManager.changeQty('${p.id}', 1)">+</div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    },
+
+    changeQty(pid, delta) {
+        if (!this.selectedProducts[pid]) this.selectedProducts[pid] = 0;
+        this.selectedProducts[pid] += delta;
+        if (this.selectedProducts[pid] < 0) this.selectedProducts[pid] = 0;
+        document.getElementById(`qty-${pid}`).innerText = this.selectedProducts[pid];
+        this.updateTotal();
+    },
+
+    updateTotal() {
+        let total = 0;
+        for (const [pid, qty] of Object.entries(this.selectedProducts)) {
+            const prod = Store.data.products.find(p => p.id === pid);
+            if (prod) total += prod.price * qty;
+        }
+        document.getElementById('entry-total-price').innerText = Utils.formatMoney(total);
+    },
+
+    save() {
+        const customerId = document.getElementById('entry-customer-id').value;
+        const dateVal = document.getElementById('entry-date').value;
+        const status = document.getElementById('entry-status').value;
+        const note = document.getElementById('entry-note').value;
+
+        if (!customerId) {
+            alert('顧客を選択してください');
+            return;
+        }
+
+        // 販売アイテム構築
+        const items = [];
+        if (status === 'sold') {
+            for (const [pid, qty] of Object.entries(this.selectedProducts)) {
+                if (qty > 0) {
+                    const prod = Store.data.products.find(p => p.id === pid);
+                    items.push({
+                        productId: pid,
+                        quantity: qty,
+                        price: prod.price // その時点の価格を記録
+                    });
+                }
+            }
+            if (items.length === 0) {
+                // 販売なのに商品なしの確認
+                if (!confirm('商品が選択されていません。保存しますか？')) return;
+            }
+        }
+
+        const visit = {
+            id: Store.generateId(),
+            timestamp: new Date(dateVal).getTime(),
+            dateStr: dateVal.split('T')[0],
+            customerId: customerId,
+            status: status,
+            items: items,
+            note: note
+        };
+
+        Store.data.visits.push(visit);
+        Store.save();
+        alert('保存しました');
+        router.navigate('home');
+    },
+
+    reEnter(visit) {
+        // 履歴から再入力（顧客選択と商品を復元）
+        router.navigate('entry');
+        
+        // 顧客セット
+        const customer = Store.data.customers.find(c => c.id === visit.customerId);
+        if(customer) {
+            document.getElementById('entry-customer-id').value = customer.id;
+            document.getElementById('entry-customer-selected-display').innerText = '選択中: ' + customer.name;
+            document.getElementById('entry-customer-selected-display').style.display = 'block';
+        }
+
+        // 商品セット
+        if (visit.status === 'sold') {
+            this.selectedProducts = {};
+            visit.items.forEach(i => {
+                this.selectedProducts[i.productId] = i.quantity;
+            });
+            this.renderProductList(); // リフレッシュ
+            this.updateTotal();
+        }
+    }
+};
+
+/**
+ * マスタ管理機能
+ */
+const masterManager = {
+    currentTab: 'customer',
+
+    switchTab(tab) {
+        this.currentTab = tab;
+        document.getElementById('tab-master-customer').classList.remove('btn-primary', 'btn-secondary');
+        document.getElementById('tab-master-product').classList.remove('btn-primary', 'btn-secondary');
+        
+        document.getElementById('tab-master-customer').classList.add(tab === 'customer' ? 'btn-primary' : 'btn-secondary');
+        document.getElementById('tab-master-product').classList.add(tab === 'product' ? 'btn-primary' : 'btn-secondary');
+
+        document.getElementById('master-customer-view').style.display = tab === 'customer' ? 'block' : 'none';
+        document.getElementById('master-product-view').style.display = tab === 'product' ? 'block' : 'none';
+        
+        if (tab === 'customer') this.renderCustomers();
+        else this.renderProducts();
+    },
+
+    renderCustomers() {
+        const list = document.getElementById('master-customer-list');
+        const filter = document.getElementById('master-customer-search').value.toLowerCase();
+        list.innerHTML = '';
+        
+        Store.data.customers.filter(c => c.isActive).forEach(c => {
+            if (filter && !c.name.toLowerCase().includes(filter)) return;
+            
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.style.marginBottom = '8px';
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:bold;">${c.name}</div>
+                        <div style="font-size:0.8rem; color:#666;">${c.address || '-'} / ${c.phone || '-'}</div>
+                    </div>
+                    <div class="list-item-action">
+                        <button class="btn btn-sm btn-secondary" onclick="masterManager.openModal('customer', '${c.id}')">編集</button>
+                        <button class="btn btn-sm btn-danger" onclick="masterManager.deleteItem('customer', '${c.id}')">削除</button>
+                    </div>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    },
+
+    renderProducts() {
+        const list = document.getElementById('master-product-list');
+        list.innerHTML = '';
+        Store.data.products.filter(p => p.isActive).forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.style.marginBottom = '8px';
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:bold;">${p.name}</div>
+                        <div style="font-size:0.8rem; color:#666;">¥${p.price}</div>
+                    </div>
+                    <div class="list-item-action">
+                        <button class="btn btn-sm btn-secondary" onclick="masterManager.openModal('product', '${p.id}')">編集</button>
+                        <button class="btn btn-sm btn-danger" onclick="masterManager.deleteItem('product', '${p.id}')">削除</button>
+                    </div>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    },
+
+    openModal(type, id) {
+        if (!type) type = this.currentTab;
+        const isEdit = !!id;
+        const modal = document.getElementById('master-modal');
+        const fields = document.getElementById('modal-fields');
+        document.getElementById('modal-title').innerText = isEdit ? '編集' : '新規追加';
+        document.getElementById('modal-type').value = type;
+        document.getElementById('modal-id').value = id || '';
+        
+        fields.innerHTML = '';
+        let data = {};
+
+        if (type === 'customer') {
+            if (isEdit) data = Store.data.customers.find(c => c.id === id);
+            fields.innerHTML = `
+                <div class="input-group"><label class="input-label">名前</label><input class="form-control" id="m-c-name" value="${data.name||''}"></div>
+                <div class="input-group"><label class="input-label">電話</label><input class="form-control" id="m-c-phone" value="${data.phone||''}"></div>
+                <div class="input-group"><label class="input-label">住所</label><input class="form-control" id="m-c-addr" value="${data.address||''}"></div>
+            `;
+        } else {
+            if (isEdit) data = Store.data.products.find(p => p.id === id);
+            fields.innerHTML = `
+                <div class="input-group"><label class="input-label">商品名</label><input class="form-control" id="m-p-name" value="${data.name||''}"></div>
+                <div class="input-group"><label class="input-label">価格</label><input type="number" class="form-control" id="m-p-price" value="${data.price||''}"></div>
+            `;
+        }
+        modal.style.display = 'flex';
+    },
+
+    closeModal() {
+        document.getElementById('master-modal').style.display = 'none';
+    },
+
+    saveFromModal() {
+        const type = document.getElementById('modal-type').value;
+        const id = document.getElementById('modal-id').value;
+        
+        if (type === 'customer') {
+            const name = document.getElementById('m-c-name').value;
+            const phone = document.getElementById('m-c-phone').value;
+            const addr = document.getElementById('m-c-addr').value;
+            if (!name) return alert('名前は必須です');
+
+            if (id) {
+                const c = Store.data.customers.find(x => x.id === id);
+                c.name = name; c.phone = phone; c.address = addr;
+            } else {
+                Store.data.customers.push({
+                    id: Store.generateId(), name, phone, address: addr, isActive: true
+                });
+            }
+        } else {
+            const name = document.getElementById('m-p-name').value;
+            const price = parseInt(document.getElementById('m-p-price').value);
+            if (!name || isNaN(price)) return alert('正しい値を入力してください');
+
+            if (id) {
+                const p = Store.data.products.find(x => x.id === id);
+                p.name = name; p.price = price;
+            } else {
+                Store.data.products.push({
+                    id: Store.generateId(), name, price, isActive: true
+                });
+            }
+        }
+        Store.save();
+        this.closeModal();
+        if (type === 'customer') this.renderCustomers();
+        else this.renderProducts();
+    },
+
+    deleteItem(type, id) {
+        if (!confirm('本当に削除しますか？（論理削除）')) return;
+        if (type === 'customer') {
+            const c = Store.data.customers.find(x => x.id === id);
+            if (c) c.isActive = false;
+        } else {
+            const p = Store.data.products.find(x => x.id === id);
+            if (p) p.isActive = false;
+        }
+        Store.save();
+        if (type === 'customer') this.renderCustomers();
+        else this.renderProducts();
+    }
+};
+
+/**
+ * レポート機能
+ */
+const reportManager = {
+    init() {
+        // デフォルト今月
+        const now = new Date();
+        const ym = now.toISOString().slice(0, 7);
+        if(!document.getElementById('report-month').value) {
+            document.getElementById('report-month').value = ym;
+        }
+        this.render();
+    },
+
+    render() {
+        const ym = document.getElementById('report-month').value;
+        document.getElementById('report-title-month').innerText = ym;
+        document.getElementById('report-staff-name').innerText = Store.data.settings.staffName;
+
+        const targetVisits = Store.data.visits.filter(v => v.dateStr.startsWith(ym));
+
+        let visitCount = targetVisits.length;
+        let saleCount = targetVisits.filter(v => v.status === 'sold').length;
+        let totalSales = 0;
+
+        // 集計用マップ
+        const productStats = {}; // { pid: { qty, amount } }
+        const customerStats = {}; // { cid: { visits, amount } }
+
+        targetVisits.forEach(v => {
+            // 顧客集計
+            if (!customerStats[v.customerId]) customerStats[v.customerId] = { visits: 0, amount: 0 };
+            customerStats[v.customerId].visits++;
+
+            if (v.status === 'sold') {
+                v.items.forEach(item => {
+                    const amount = item.price * item.quantity;
+                    totalSales += amount;
+                    customerStats[v.customerId].amount += amount;
+
+                    if (!productStats[item.productId]) productStats[item.productId] = { qty: 0, amount: 0 };
+                    productStats[item.productId].qty += item.quantity;
+                    productStats[item.productId].amount += amount;
+                });
+            }
+        });
+
+        // サマリ更新
+        document.getElementById('rep-visit-count').innerText = visitCount;
+        document.getElementById('rep-sale-count').innerText = saleCount;
+        document.getElementById('rep-total-sales').innerText = Utils.formatMoney(totalSales);
+
+        // 商品テーブル
+        const prodBody = document.querySelector('#rep-prod-table tbody');
+        prodBody.innerHTML = '';
+        Object.keys(productStats).forEach(pid => {
+            const prod = Store.data.products.find(p => p.id === pid) || { name: '削除済商品' };
+            const s = productStats[pid];
+            prodBody.innerHTML += `<tr><td>${prod.name}</td><td class="text-right">${s.qty}</td><td class="text-right">¥${Utils.formatMoney(s.amount)}</td></tr>`;
+        });
+
+        // 顧客テーブル (Top 20)
+        const custBody = document.querySelector('#rep-cust-table tbody');
+        custBody.innerHTML = '';
+        const sortedCusts = Object.keys(customerStats)
+            .sort((a,b) => customerStats[b].amount - customerStats[a].amount)
+            .slice(0, 20);
+        
+        sortedCusts.forEach(cid => {
+            const cust = Store.data.customers.find(c => c.id === cid) || { name: '不明' };
+            const s = customerStats[cid];
+            custBody.innerHTML += `<tr><td>${cust.name}</td><td class="text-right">${s.visits}</td><td class="text-right">¥${Utils.formatMoney(s.amount)}</td></tr>`;
+        });
+    },
+
+    exportCSV() {
+        const ym = document.getElementById('report-month').value;
+        const targetVisits = Store.data.visits.filter(v => v.dateStr.startsWith(ym));
+        
+        let csv = '\uFEFF'; // BOM
+        csv += "日時,顧客名,ステータス,商品,数量,単価,小計\n";
+        
+        targetVisits.forEach(v => {
+            const cust = Store.data.customers.find(c => c.id === v.customerId);
+            const custName = cust ? cust.name : '不明';
+            const date = v.dateStr + ' ' + new Date(v.timestamp).toLocaleTimeString();
+            
+            if (v.status !== 'sold' || v.items.length === 0) {
+                csv += `"${date}","${custName}","${v.status}","","",0,0\n`;
+            } else {
+                v.items.forEach(item => {
+                    const prod = Store.data.products.find(p => p.id === item.productId);
+                    const prodName = prod ? prod.name : '不明';
+                    csv += `"${date}","${custName}","${v.status}","${prodName}",${item.quantity},${item.price},${item.quantity*item.price}\n`;
+                });
+            }
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report_${ym}.csv`;
+        a.click();
+    }
+};
+
+/**
+ * 設定機能
+ */
+const settingsManager = {
+    init() {
+        document.getElementById('setting-staff-name').value = Store.data.settings.staffName || '';
+    },
+    saveBasic() {
+        Store.data.settings.staffName = document.getElementById('setting-staff-name').value;
+        Store.save();
+        alert('設定を保存しました');
+    },
+    exportData() {
+        const json = JSON.stringify(Store.data, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sales_assist_backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+    },
+    importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (confirm('現在のデータを上書きして復元しますか？この操作は取り消せません。')) {
+                    Store.data = data;
+                    Store.save();
+                    alert('復元しました。画面を更新します。');
+                    location.reload();
+                }
+            } catch (err) {
+                alert('ファイル形式が正しくありません');
+            }
+        };
+        reader.readAsText(file);
+    },
+    clearAllData() {
+        if (confirm('本当に全てのデータを消去しますか？')) {
+            localStorage.removeItem(Store.key);
+            alert('消去しました。初期状態に戻ります。');
+            location.reload();
+        }
+    }
+};
+
+// アプリ起動
+document.addEventListener('DOMContentLoaded', () => {
+    Store.init();
+    
+    // 日付表示更新
+    const now = new Date();
+    document.getElementById('header-date').innerText = `${now.getMonth()+1}/${now.getDate()}`;
+
+    // デフォルトルート
+    router.navigate('home');
+});
+
+</script>
+</body>
+</html>
